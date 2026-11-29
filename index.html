@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist công việc · Sáng 7:00–12:00 · Chiều 13:00–16:30</title>
+<style>
+  :root{
+    --blue-900:#0a3d73; --blue-700:#0f5aa6; --blue-600:#1468c2; --blue-100:#e3eefa; --blue-50:#f3f8fd;
+    --line:#a9c3df; --line-soft:#d3e0ee; --gray-row:#f0f0f0; --now:#fff176; --now-edge:#f39c12;
+    --text:#1b2733; --muted:#5b6b7b; --ok:#1e8e3e; --danger:#c62828;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; }
+  body{ font-family:"Segoe UI", Tahoma, Arial, sans-serif; font-size:13px; color:var(--text); background:#dfe7f0; padding-bottom:30px; }
+
+  /* ===== Thanh tiêu đề ===== */
+  .appbar{ display:flex; align-items:center; gap:12px; padding:8px 14px; color:#fff;
+    background:linear-gradient(90deg,var(--blue-900),var(--blue-600)); border-bottom:3px solid #0a2f59; }
+  .appbar .logo{ width:36px; height:36px; flex:none; }
+  .appbar .title b{ display:block; font-size:16px; letter-spacing:.3px; text-transform:uppercase; }
+  .appbar .title span{ font-size:12px; opacity:.85; }
+  .appbar .right{ margin-left:auto; text-align:right; line-height:1.25; }
+  .appbar .clock{ font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .appbar .today{ font-size:12px; opacity:.9; }
+
+  /* ===== Tab ===== */
+  .tabs{ display:flex; gap:2px; padding:6px 10px 0; background:#c9d8e8; border-bottom:1px solid var(--line); }
+  .tab{ border:1px solid var(--line); border-bottom:none; background:linear-gradient(#f4f8fc,#dbe6f2);
+    padding:6px 16px; font:inherit; color:var(--blue-900); cursor:pointer; border-radius:4px 4px 0 0; }
+  .tab.active{ background:#fff; font-weight:600; position:relative; top:1px; }
+
+  /* ===== Thanh công cụ ===== */
+  .toolbar{ display:flex; align-items:center; gap:6px; padding:6px 10px; background:#fff; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .btn{ display:inline-flex; align-items:center; gap:6px; font:inherit; padding:5px 12px; cursor:pointer;
+    border:1px solid #8fb0d3; border-radius:3px; background:linear-gradient(#ffffff,#e4edf7); color:var(--blue-900); }
+  .btn:hover{ background:linear-gradient(#ffffff,#d2e3f5); border-color:var(--blue-600); }
+  .btn svg{ width:16px; height:16px; }
+  .btn.danger{ color:var(--danger); border-color:#e0a0a0; background:linear-gradient(#fff,#fbe9e9); }
+  .btn.danger.armed{ background:#ffcdd2; font-weight:600; }
+  .sep{ width:1px; height:22px; background:var(--line); margin:0 4px; }
+  #msg{ margin-left:8px; font-size:12px; }
+
+  /* ===== Khung thông tin ===== */
+  .wrap{ padding:10px; }
+  fieldset.info{ background:#fff; border:1px solid var(--line); border-radius:3px; margin:0 0 10px; padding:8px 12px 10px; }
+  fieldset.info legend{ color:var(--blue-700); font-weight:600; padding:0 6px; }
+  .info-grid{ display:grid; grid-template-columns:auto 1fr auto 1fr; gap:6px 10px; align-items:center; }
+  .info-grid label{ color:var(--muted); text-align:right; white-space:nowrap; }
+  .info-grid input{ font:inherit; padding:4px 6px; border:1px solid #9fb6cf; border-radius:2px; width:100%; background:#fff; }
+  .info-grid input[readonly]{ background:var(--blue-50); color:var(--blue-900); font-weight:600; }
+  .prog{ display:flex; align-items:center; gap:8px; }
+  .bar{ flex:1; height:12px; border:1px solid #9fb6cf; background:#f4f7fa; border-radius:2px; overflow:hidden; }
+  .bar i{ display:block; height:100%; width:0; background:linear-gradient(#4caf50,#2e7d32); transition:width .3s; }
+  .prog b{ min-width:70px; text-align:right; font-variant-numeric:tabular-nums; }
+
+  /* ===== Bảng (panel) ===== */
+  .panel{ background:#fff; border:1px solid var(--line); border-radius:3px; margin-bottom:10px; }
+  .ptitle{ display:flex; justify-content:space-between; align-items:center; padding:6px 10px;
+    background:linear-gradient(#eef4fb,#d6e4f3); border-bottom:1px solid var(--line); color:var(--blue-900); font-weight:600; }
+  .ptitle .cntbox{ font-weight:400; color:var(--text); }
+  .ptitle .cntbox b{ color:var(--ok); }
+  .pbody{ padding:8px; }
+  .print-head{ display:none; }
+  .grid{ display:grid; gap:6px; align-items:start; }
+  table{ border-collapse:collapse; width:100%; font-size:13px; border:1px solid var(--line); }
+  th{ background:linear-gradient(#e9f1fa,#c8dbf0); color:var(--blue-900); font-weight:600; padding:4px 0; border-bottom:1px solid var(--line); }
+  td{ height:22px; padding:0 4px; border-bottom:1px solid #dcdcdc; line-height:1; }
+  /* Hàng xen kẽ trắng / xám nhạt */
+  tr.r:nth-child(odd) td{ background:#fff; }
+  tr.r:nth-child(even) td{ background:var(--gray-row); }
+  tr.r:hover td{ background:#e1efff; }
+  tr.m5 td{ border-bottom:1px solid #9a9a9a; }     /* nhạt mỗi 5 phút */
+  tr.m15 td{ border-bottom:2px solid #2c3e50; }    /* đậm mỗi 15 phút */
+  td.cb{ width:22px; text-align:center; padding:0; }
+  td.cb input{ margin:0; width:15px; height:15px; cursor:pointer; accent-color:var(--blue-600); vertical-align:middle; }
+  td.t{ width:46px; font-weight:600; font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; color:var(--blue-900); }
+  td.n{ border-left:1px solid #d0d0d0; outline:none; font-size:12px; white-space:nowrap; overflow:hidden; max-width:0; cursor:text; }
+  td.n:focus{ background:#fffde7 !important; box-shadow:inset 0 0 0 1px var(--blue-600); }
+  tr.done td.t{ text-decoration:line-through; color:#9aa5b1; font-weight:400; }
+  /* Dòng giờ hiện tại */
+  tr.r.now td{ background:var(--now) !important; }
+  tr.r.now td.cb{ box-shadow:inset 4px 0 0 var(--now-edge); }
+  tr.r.now td.t{ color:#000; }
+  th.nowh{ background:linear-gradient(#fff59d,#ffe066); }
+
+  /* ===== Thanh trạng thái ===== */
+  .statusbar{ position:fixed; left:0; right:0; bottom:0; display:flex; gap:0; font-size:12px; color:#33475b;
+    background:linear-gradient(#eef2f6,#d5dee8); border-top:1px solid #9fb2c6; }
+  .statusbar span{ padding:5px 12px; border-right:1px solid #b5c4d3; white-space:nowrap; }
+  .statusbar .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--ok); margin-right:5px; }
+  .statusbar .grow{ flex:1; border-right:none; text-align:right; }
+
+  .hidden{ display:none !important; }
+
+  /* ===== Đồng bộ GitHub ===== */
+  .sdot{ display:inline-block; width:9px; height:9px; border-radius:50%; background:#9aa5b1; margin-left:2px; }
+  .modal{ position:fixed; inset:0; background:rgba(10,30,60,.45); display:flex; align-items:center; justify-content:center; z-index:100; }
+  .mbox{ width:min(560px, 94vw); background:#fff; border:1px solid var(--blue-700); border-radius:4px; box-shadow:0 8px 30px rgba(0,0,0,.3); }
+  .mhead{ display:flex; justify-content:space-between; align-items:center; padding:8px 12px; color:#fff; font-weight:600;
+    background:linear-gradient(90deg,var(--blue-900),var(--blue-600)); }
+  .mhead button{ background:none; border:none; color:#fff; font-size:20px; cursor:pointer; line-height:1; }
+  .mbody{ padding:12px; }
+  .mbody .hint{ margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.45; }
+  .mbody code{ background:var(--blue-50); padding:0 3px; }
+  .info-grid.two{ grid-template-columns:auto 1fr; }
+  #gMsg{ margin-top:8px; font-size:12.5px; line-height:1.45; }
+  .mfoot{ display:flex; gap:8px; justify-content:flex-end; padding:8px 12px; background:#f3f6fa; border-top:1px solid var(--line); }
+
+  /* ===== In A4 ===== */
+  @page{ size:A4; margin:8mm; }
+  @media print{
+    *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    body{ background:#fff; padding:0; font-family:"Times New Roman", serif; }
+    .appbar,.tabs,.toolbar,fieldset.info,.statusbar,.ptitle,.modal{ display:none !important; }
+    .wrap{ padding:0; }
+    .panel{ display:block !important; border:none; margin:0; page-break-after:always; }
+    .panel:last-child{ page-break-after:auto; }
+    .pbody{ padding:0; }
+    .print-head{ display:block; text-align:center; margin-bottom:2mm; }
+    .print-head h1{ font-size:16pt; margin:0 0 1mm; }
+    .print-head .pmeta{ display:flex; justify-content:space-between; font-size:11pt; }
+    .print-head .legend{ font-size:9.5pt; color:#444; margin-top:1mm; }
+    .grid{ gap:2mm; }
+    table{ font-size:10.5pt; }
+    th{ background:#555 !important; color:#fff; font-size:11pt; padding:0.6mm 0; }
+    td{ height:4.0mm; padding:0 1mm; }
+    td.cb{ width:4.5mm; }
+    td.cb input{ width:3.4mm; height:3.4mm; }
+    td.t{ width:12mm; color:#000; }
+    td.n{ font-size:10pt; }
+    tr.r:nth-child(odd) td{ background:#fff !important; }
+    tr.r:nth-child(even) td{ background:#eee !important; }
+    tr.r.now td{ background:inherit; box-shadow:none; }
+    tr.r.now td.cb{ box-shadow:none; }
+    tr.r:nth-child(odd).now td{ background:#fff !important; }
+    tr.r:nth-child(even).now td{ background:#eee !important; }
+    th.nowh{ background:#555 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+    <rect x="1" y="1" width="38" height="38" rx="8" fill="#fff"/>
+    <path d="M16 8h8v8h8v8h-8v8h-8v-8H8v-8h8z" fill="#d32f2f"/>
+  </svg>
+  <div class="title">
+    <b>Checklist công việc theo phút</b>
+    <span>Theo dõi tiến độ · Buổi sáng 7:00–12:00 · Buổi chiều 13:00–16:30</span>
+  </div>
+  <div class="right">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="today" id="todayLong"></div>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-v="all">Cả ngày</button>
+  <button class="tab" data-v="1">Bảng 1 · Buổi sáng</button>
+  <button class="tab" data-v="2">Bảng 2 · Buổi chiều</button>
+</nav>
+
+<div class="toolbar">
+  <button class="btn" id="btnPrint" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="1"/><path d="M6 14h12v7H6z"/></svg>
+    In A4
+  </button>
+  <button class="btn" id="btnNow" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    Về giờ hiện tại
+  </button>
+  <button class="btn" id="btnGh" type="button" title="Cài đặt đồng bộ GitHub">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg>
+    Đồng bộ GitHub <i class="sdot" id="ghDot"></i>
+  </button>
+  <span class="sep"></span>
+  <button class="btn danger" id="btnClear" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+    <span>Xóa hết</span>
+  </button>
+  <span id="msg"></span>
+</div>
+
+<div class="wrap">
+  <fieldset class="info">
+    <legend>Thông tin chung</legend>
+    <div class="info-grid">
+      <label>Ngày làm việc:</label><input id="fDate" readonly>
+      <label>Dự án / Nội dung:</label><input id="fProj" placeholder="Nhập tên dự án…">
+      <label>Buổi sáng:</label><div class="prog"><div class="bar"><i id="bar1"></i></div><b id="txt1">0 / 301</b></div>
+      <label>Buổi chiều:</label><div class="prog"><div class="bar"><i id="bar2"></i></div><b id="txt2">0 / 211</b></div>
+    </div>
+  </fieldset>
+  <div id="pages"></div>
+</div>
+
+<div class="modal hidden" id="ghModal">
+  <div class="mbox">
+    <div class="mhead">Cài đặt đồng bộ GitHub <button id="ghX" type="button" aria-label="Đóng">×</button></div>
+    <div class="mbody">
+      <p class="hint">Mỗi ngày lưu thành 1 tệp <code>thư-mục/YYYY-MM-DD.json</code> trong repo. Tải lại trang hay mở trên máy khác đều lấy lại được dữ liệu. Sang ngày mới, trang tự mở tờ trống; dữ liệu các ngày cũ vẫn nằm trong repo.</p>
+      <div class="info-grid two">
+        <label>Tài khoản GitHub:</label><input id="gOwner">
+        <label>Repo lưu dữ liệu:</label><input id="gRepo" placeholder="vd: checklist-data (nên để Private)">
+        <label>Nhánh:</label><input id="gBranch" placeholder="main">
+        <label>Thư mục:</label><input id="gDir" placeholder="checklist">
+        <label>Token:</label><input id="gToken" type="password" placeholder="github_pat_…" autocomplete="off">
+      </div>
+      <p class="hint" style="margin-top:10px">Tạo token: GitHub → Settings → Developer settings → Fine-grained tokens → chỉ chọn repo lưu dữ liệu, quyền <b>Contents: Read and write</b>. Token chỉ lưu trong trình duyệt này, không nằm trong tệp HTML. Mỗi máy nhập token 1 lần.</p>
+      <div id="gMsg"></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn danger" id="gOff" type="button">Tắt đồng bộ</button>
+      <button class="btn" id="gTest" type="button"><b>Kiểm tra &amp; Bật đồng bộ</b></button>
+    </div>
+  </div>
+</div>
+
+<footer class="statusbar">
+  <span><i class="dot"></i>Sẵn sàng</span>
+  <span>Ngày: <b id="sDate"></b></span>
+  <span>Giờ hệ thống: <b id="sClock"></b></span>
+  <span>Tổng đã xong: <b id="sTotal">0 / 512</b></span>
+  <span class="grow" id="syncStat"></span>
+</footer>
+
+<script>
+// ===================== CẤU HÌNH BẢNG =====================
+// Bảng 1: Sáng 7:00–12:00 · Bảng 2: Chiều 13:00–16:30
+const SESSIONS = [
+  { id:1, name:'Bảng 1 · Buổi sáng',  from:7*60,  to:12*60 },
+  { id:2, name:'Bảng 2 · Buổi chiều', from:13*60, to:16*60+30 },
+];
+const GRAND = SESSIONS.reduce((a,s) => a + s.to - s.from + 1, 0);
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const fmt = m => Math.floor(m/60) + ':' + pad(m%60);
+const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); };
+const vnDate = iso => iso.split('-').reverse().join('/');
+const THU = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const hms = d => pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+
+// ===================== LƯU TRÊN MÁY (theo từng ngày) =====================
+const LKEY = iso => 'checklist_v2_' + iso;   // mỗi ngày 1 khoá riêng
+const PKEY = 'checklist_v2_lastproj';        // nhớ tên dự án sang ngày sau
+const GKEY = 'checklist_gh_cfg';             // cấu hình GitHub (chỉ trên trình duyệt này)
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+function norm(o, iso){ o = o || {}; return { d: iso, p: typeof o.p === 'string' ? o.p : '',
+  c: (o.c && typeof o.c === 'object') ? o.c : {}, n: (o.n && typeof o.n === 'object') ? o.n : {}, u: +o.u || 0 }; }
+function loadDay(iso){
+  const o = lsGet(LKEY(iso));
+  if (o) return norm(o, iso);
+  const old = lsGet('checklist-sang-chieu');           // dữ liệu bản cũ (nếu cùng ngày)
+  if (old && old.d === vnDate(iso)) { const s = norm(old, iso); s.u = Date.now(); return s; }
+  return norm({ p: lsGet(PKEY) || '' }, iso);           // ngày mới: tờ trống
+}
+(function cleanup(){ // xóa bản lưu trên máy cũ hơn 120 ngày (GitHub vẫn giữ)
+  try { const lim = Date.now() - 120*864e5;
+    Object.keys(localStorage).forEach(k => { const m = k.match(/^checklist_v2_(\d{4}-\d{2}-\d{2})$/); if (m && new Date(m[1]).getTime() < lim) localStorage.removeItem(k); });
+  } catch(e) {}
+})();
+
+let state = loadDay(isoToday());
+function saveLocal(){ lsSet(LKEY(state.d), state); if (state.p) lsSet(PKEY, state.p); }
+const hasSync = () => typeof schedulePush === 'function';
+function touch(){ state.u = Date.now(); saveLocal(); if (hasSync()) schedulePush(); }
+saveLocal();
+
+// ===================== VẼ BẢNG =====================
+function hourTable(h, sess){
+  const from = Math.max(h*60, sess.from);
+  let to = Math.min(h*60 + 59, sess.to);
+  if (to + 1 === sess.to && sess.to % 60 === 0) to = sess.to; // cột cuối kèm mốc tròn giờ (vd 12:00)
+  const t = document.createElement('table');
+  t.innerHTML = `<tr><th colspan="3" data-h="${h}">${fmt(from)} – ${fmt(to)}</th></tr>`;
+  for (let m = from; m <= to; m++){
+    const tr = document.createElement('tr');
+    const mm = m % 60;
+    tr.className = 'r' + ((mm+1) % 15 === 0 ? ' m15' : (mm+1) % 5 === 0 ? ' m5' : '');
+    tr.dataset.m = m;
+    if (state.c[m]) tr.classList.add('done');
+    tr.innerHTML = `<td class="cb"><input type="checkbox" ${state.c[m]?'checked':''}></td><td class="t">${fmt(m)}</td><td class="n" contenteditable="true"></td>`;
+    const cb = tr.querySelector('input'), n = tr.querySelector('.n');
+    n.textContent = state.n[m] || '';
+    tr.querySelector('.t').onclick = () => cb.click();
+    cb.onchange = () => { tr.classList.toggle('done', cb.checked); cb.checked ? state.c[m]=1 : delete state.c[m]; touch(); count(); };
+    n.oninput = () => { const v = n.textContent.trim(); v ? state.n[m]=v : delete state.n[m]; touch(); };
+    t.appendChild(tr);
+  }
+  return t;
+}
+function escapeHtml(s){ return (s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function build(){
+  const root = document.getElementById('pages');
+  root.innerHTML = '';
+  SESSIONS.forEach(sess => {
+    const total = sess.to - sess.from + 1;
+    const hours = [];
+    for (let h = Math.floor(sess.from/60); h*60 < sess.to; h++) hours.push(h);
+    const pg = document.createElement('section');
+    pg.className = 'panel'; pg.dataset.s = sess.id;
+    pg.innerHTML = `
+      <div class="ptitle"><span>▸ ${sess.name} (${fmt(sess.from)} – ${fmt(sess.to)})</span>
+        <span class="cntbox">Đã xong: <b class="cnt" data-s="${sess.id}">0</b> / ${total}</span></div>
+      <div class="print-head">
+        <h1>${sess.name}: ${fmt(sess.from)} – ${fmt(sess.to)}</h1>
+        <div class="pmeta"><span>Ngày: <b>${vnDate(state.d)}</b></span>
+          <span>Xong: <b class="cnt" data-s="${sess.id}">0</b> / ${total}</span>
+          <span>Dự án: <span class="pp">${escapeHtml(state.p) || '……………………'}</span></span></div>
+        <div class="legend">☐ chưa làm &nbsp; ☒ đã xong (gạch giờ) · Kẻ đậm mỗi 15 phút · nhạt mỗi 5 phút</div>
+      </div>
+      <div class="pbody"><div class="grid" style="grid-template-columns:repeat(${hours.length},1fr)"></div></div>`;
+    const g = pg.querySelector('.grid');
+    hours.forEach(h => g.appendChild(hourTable(h, sess)));
+    root.appendChild(pg);
+  });
+  document.getElementById('fDate').value = THU[new Date(state.d + 'T00:00').getDay()] + ', ' + vnDate(state.d);
+  document.getElementById('sDate').textContent = vnDate(state.d);
+  fProj.value = state.p;
+  applyView();
+  count();
+}
+function rebuild(){ const y = window.scrollY; build(); lastMin = -1; tick(); window.scrollTo(0, y); }
+
+function count(){
+  let all = 0;
+  SESSIONS.forEach(sess => {
+    const total = sess.to - sess.from + 1;
+    const n = Object.keys(state.c).filter(k => +k >= sess.from && +k <= sess.to).length;
+    all += n;
+    document.querySelectorAll(`.cnt[data-s="${sess.id}"]`).forEach(e => e.textContent = n);
+    document.getElementById('bar'+sess.id).style.width = (n/total*100) + '%';
+    document.getElementById('txt'+sess.id).textContent = `${n} / ${total}`;
+  });
+  document.getElementById('sTotal').textContent = `${all} / ${GRAND}`;
+}
+
+// Tab xem
+let view = 'all';
+function applyView(){
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('hidden', view !== 'all' && p.dataset.s !== view));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.v === view));
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { view = t.dataset.v; applyView(); });
+
+// Dự án
+const fProj = document.getElementById('fProj');
+fProj.oninput = () => { state.p = fProj.value; touch(); document.querySelectorAll('.pp').forEach(e => e.textContent = state.p || '……………………'); };
+
+// ===================== ĐỒNG HỒ, GIỜ HIỆN TẠI, SANG NGÀY =====================
+let lastMin = -1;
+function tick(){
+  const d = new Date();
+  $('clock').textContent = hms(d);
+  $('sClock').textContent = hms(d);
+  $('todayLong').textContent = THU[d.getDay()] + ', ngày ' + vnDate(isoToday());
+  if (state.d !== isoToday()) {                 // sang ngày mới → tờ trống, ngày cũ vẫn lưu
+    if (hasSync() && dirty) pushNow();
+    state = loadDay(isoToday()); saveLocal(); build(); lastMin = -1;
+    if (hasSync()) { lastPull = 0; pullNow(true); }
+  }
+  const m = d.getHours()*60 + d.getMinutes();
+  if (m !== lastMin) { lastMin = m; markNow(m); }
+}
+function markNow(m){
+  document.querySelectorAll('tr.now').forEach(e => e.classList.remove('now'));
+  document.querySelectorAll('th.nowh').forEach(e => e.classList.remove('nowh'));
+  const row = document.querySelector(`tr.r[data-m="${m}"]`);
+  if (row) { row.classList.add('now'); row.closest('table').querySelector('th').classList.add('nowh'); }
+  return row;
+}
+function gotoNow(){
+  const row = document.querySelector('tr.r.now');
+  if (!row) { flash('Giờ hiện tại nằm ngoài khung 7:00–12:00 và 13:00–16:30.'); return; }
+  const s = row.closest('.panel').dataset.s;
+  if (view !== 'all' && view !== s) { view = s; applyView(); }
+  row.scrollIntoView({ block:'center', behavior:'smooth' });
+}
+
+function flash(t, color){ const m = $('msg'); m.style.color = color || 'var(--danger)'; m.textContent = t; clearTimeout(flash._t); flash._t = setTimeout(() => m.textContent = '', 6000); }
+
+// Xóa hết (chỉ ngày hôm nay): bấm 2 lần để xác nhận
+let clearTimer = null;
+function clearAll(){
+  const b = $('btnClear'), lbl = b.querySelector('span');
+  if (!clearTimer) {
+    lbl.textContent = 'Bấm lần nữa để xóa'; b.classList.add('armed');
+    clearTimer = setTimeout(() => { clearTimer = null; lbl.textContent = 'Xóa hết'; b.classList.remove('armed'); }, 3000);
+    return;
+  }
+  clearTimeout(clearTimer); clearTimer = null;
+  lbl.textContent = 'Xóa hết'; b.classList.remove('armed');
+  state.c = {}; state.n = {}; touch(); rebuild();
+  flash('Đã xóa hết tick và ghi chú của hôm nay.', 'var(--ok)');
+}
+
+function doPrint(){
+  let inFrame = false; try { inFrame = window.self !== window.top; } catch(e) { inFrame = true; }
+  try { window.print(); } catch(e) {}
+  if (inFrame) flash('Nếu không hiện hộp thoại in: tải tệp về, mở bằng Chrome/Edge rồi bấm "In A4" (hoặc Ctrl+P).');
+}
+
+$('btnPrint').onclick = doPrint;
+$('btnClear').onclick = clearAll;
+$('btnNow').onclick = gotoNow;
+
+build();
+tick();
+setInterval(tick, 1000);
+setTimeout(() => { if (document.querySelector('tr.r.now')) gotoNow(); }, 300);
+</script>
+<script src="sync.js"></script>
+</body>
+</html>
