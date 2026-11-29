@@ -118,6 +118,7 @@ async function testGh(){
     const j = await r.json();
     if (j.permissions && j.permissions.push === false) throw httpErr(403);
     gh = Object.assign(cfg, { on: true }); lsSet(GKEY, gh);
+    credSave();
     let html = '✓ Kết nối thành công. Đã bật đồng bộ.';
     if (j.private === false) html += '<br><b style="color:var(--danger)">⚠ Repo này đang CÔNG KHAI: ai cũng đọc được ghi chú. Nên dùng repo riêng tư (Private).</b>';
     gMsg(html, 'var(--ok)');
@@ -131,6 +132,34 @@ $('gTest').onclick = testGh;
 $('gOff').onclick = () => { gh.on = false; lsSet(GKEY, gh); setSync('local'); gMsg('Đã tắt đồng bộ. Dữ liệu chỉ lưu trên máy này.', 'var(--muted)'); };
 
 
-// Khởi động
-setSync(ghReady() ? 'ok' : 'local');
-if (ghReady()) pullNow(true);
+// ----- Lưu / tự lấy token từ trình quản lý mật khẩu của Chrome/Edge -----
+// Chrome đồng bộ mật khẩu theo tài khoản Google → máy khác đăng nhập cùng tài khoản sẽ tự có token.
+const CRED_PREFIX = 'checklist-github:';
+async function credSave(){
+  try {
+    if (!window.PasswordCredential || !navigator.credentials) return;
+    await navigator.credentials.store(new PasswordCredential({
+      id: CRED_PREFIX + gh.owner + '/' + gh.repo + '@' + (gh.branch || 'main') + ':' + (gh.dir || ''),
+      password: gh.token, name: 'Checklist · đồng bộ GitHub' }));
+  } catch(e) {}
+}
+async function credLoad(){
+  try {
+    if (ghReady() || !window.PasswordCredential || !navigator.credentials) return false;
+    const c = await navigator.credentials.get({ password: true, mediation: 'optional' });
+    if (!c || !c.password || !String(c.id).startsWith(CRED_PREFIX)) return false;
+    const m = String(c.id).slice(CRED_PREFIX.length).match(/^([^/]+)\/([^@]+)@([^:]*):(.*)$/);
+    if (!m) return false;
+    gh = { owner: m[1], repo: m[2], branch: m[3] || 'main', dir: m[4], token: c.password, on: true };
+    lsSet(GKEY, gh);
+    flash('Đã tự lấy token GitHub đã lưu trong trình duyệt.', 'var(--ok)');
+    return true;
+  } catch(e) { return false; }
+}
+
+// Khởi động: có sẵn cấu hình → đồng bộ; chưa có → thử lấy token đã lưu trong Chrome/Edge
+(async () => {
+  if (!ghReady()) await credLoad();
+  setSync(ghReady() ? 'ok' : 'local');
+  if (ghReady()) pullNow(true);
+})();

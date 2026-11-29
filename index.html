@@ -206,9 +206,9 @@
         <label>Repo lưu dữ liệu:</label><input id="gRepo" placeholder="vd: checklist-data (nên để Private)">
         <label>Nhánh:</label><input id="gBranch" placeholder="main">
         <label>Thư mục:</label><input id="gDir" placeholder="checklist">
-        <label>Token:</label><input id="gToken" type="password" placeholder="github_pat_…" autocomplete="off">
+        <label>Token:</label><input id="gToken" type="password" placeholder="github_pat_…" autocomplete="current-password">
       </div>
-      <p class="hint" style="margin-top:10px">Tạo token: GitHub → Settings → Developer settings → Fine-grained tokens → chỉ chọn repo lưu dữ liệu, quyền <b>Contents: Read and write</b>. Token chỉ lưu trong trình duyệt này, không nằm trong tệp HTML. Mỗi máy nhập token 1 lần.</p>
+      <p class="hint" style="margin-top:10px">Tạo token: GitHub → Settings → Developer settings → Fine-grained tokens → chỉ chọn repo lưu dữ liệu, quyền <b>Contents: Read and write</b>. Token không nằm trong tệp HTML. Khi kết nối thành công, Chrome/Edge sẽ hỏi <b>lưu mật khẩu</b> — bấm <b>Lưu</b>: lần sau và trên máy khác cùng tài khoản Google, trang tự lấy token.</p>
       <div id="gMsg"></div>
     </div>
     <div class="mfoot">
